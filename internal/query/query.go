@@ -226,7 +226,7 @@ func Validate(t *model.Task) error {
 		return fe("max_per_round", "每轮即时推送上限最多 50 条")
 	}
 	if t.NotifyEnabled && len(t.Targets) == 0 {
-		return fe("targets", "已开启推送，请选择至少一个推送目标（可在“设置”中添加 Server酱³）")
+		return fe("targets", "已开启推送，请选择至少一个推送目标（可在“设置”中添加 Server酱 SendKey）")
 	}
 	for _, k := range t.Kinds {
 		switch k {

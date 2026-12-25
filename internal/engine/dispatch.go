@@ -277,7 +277,7 @@ func (e *Engine) SendTest(ctx context.Context, tid int64) error {
 	}
 	_, err = e.notifier.Send(ctx, key, apiURL, notify.Message{
 		Title: "X 监控 · 测试推送",
-		Desp:  "如果你在手机上看到这条消息，说明 Server酱³ 推送配置正确。\n\n发送时间：" + time.Now().Format("2006-01-02 15:04:05"),
+		Desp:  "如果你在手机上看到这条消息，说明 Server酱推送配置正确。\n\n发送时间：" + time.Now().Format("2006-01-02 15:04:05"),
 		Short: "推送配置正确",
 		Tags:  "测试",
 	})

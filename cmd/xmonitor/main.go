@@ -511,19 +511,21 @@ func cmdDoctor(args []string) error {
 	}
 	targets, _ := st.ListTargets(ctx)
 	if len(targets) == 0 {
-		bad("Server酱³", "未配置推送目标")
+		bad("Server酱", "未配置推送目标")
 	}
 	for _, t := range targets {
 		enc, api, _ := st.TargetKey(ctx, t.ID)
 		plain, err := box.Open(enc)
 		if err != nil {
-			bad("Server酱³", t.Name+": 无法解密 SendKey，请重新录入")
+			bad("Server酱", t.Name+": 无法解密 SendKey，请重新录入")
 			continue
 		}
-		if _, err := notify.Endpoint(string(plain), api); err != nil {
-			bad("Server酱³", t.Name+": "+err.Error())
+		if rt, err := notify.Resolve(string(plain), api); err != nil {
+			bad("Server酱", t.Name+": "+err.Error())
+		} else if rt.Service == notify.ServiceSC3 {
+			ok(rt.Service.Name(), t.Name+" ("+t.KeyHint+") 配置格式正确；Server酱³ 将于 2027 年第一季度停运，建议尽快迁移到 Server酱 Max")
 		} else {
-			ok("Server酱³", t.Name+" ("+t.KeyHint+") 配置格式正确；用界面中的“测试推送”验证实际送达")
+			ok(rt.Service.Name(), t.Name+" ("+t.KeyHint+") 配置格式正确；用界面中的“测试推送”验证实际送达")
 		}
 	}
 	if platform.AutostartSupported() {

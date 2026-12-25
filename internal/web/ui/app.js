@@ -292,7 +292,7 @@ function paintTaskList() {
   const zone = $('#task-zone'); if (!zone) return;
   if (!S.tasks.length) {
     zone.innerHTML = `<div class="empty"><div class="ill">${icon('radar')}</div><h3>还没有监控任务</h3><p>创建第一个任务，例如监控画师账号的色纸、BOOTH 通贩、抽选公告。</p>
-      <div class="steps-intro"><div><b><em>1</em>选择监控对象</b>填写账号、关键词，或两者组合</div><div><b><em>2</em>设定频率与范围</b>间隔可精确到秒，按发布时间过滤</div><div><b><em>3</em>开启推送</b>通过 Server酱³ 推送到手机</div></div>
+      <div class="steps-intro"><div><b><em>1</em>选择监控对象</b>填写账号、关键词，或两者组合</div><div><b><em>2</em>设定频率与范围</b>间隔可精确到秒，按发布时间过滤</div><div><b><em>3</em>开启推送</b>通过 Server酱 推送到手机</div></div>
       <button class="btn primary" id="empty-new">${icon('plus')}新建任务</button></div>`;
     $('#empty-new').onclick = () => openWizard();
     return;
@@ -621,7 +621,7 @@ async function loadPosts(append) {
 // ---------- outbox page ----------
 let OB_STATUS = '';
 async function renderOutbox() {
-  $('#main').innerHTML = `<div class="page-head"><div><h1>推送记录</h1><p>本地 Outbox 保证“已记录即已排队”；成功表示 Server酱³ 已接收，不代表手机一定已展示</p></div>
+  $('#main').innerHTML = `<div class="page-head"><div><h1>推送记录</h1><p>本地 Outbox 保证“已记录即已排队”；成功表示 Server酱已接收，不代表手机一定已展示</p></div>
     <div class="head-actions"><a class="btn" href="#/settings?s=targets">${icon('key')}管理推送目标</a></div></div>
     <div class="stats" id="ob-stats" style="grid-template-columns:repeat(4,minmax(0,1fr))"></div>
     <div class="toolbar"><div class="seg" id="ob-seg">${[['', '全部'], ['pending', '待发送'], ['retry', '重试中'], ['failed', '失败'], ['sent', '已发送']].map(([k, l]) => `<button data-s="${k}" class="${OB_STATUS === k ? 'on' : ''}">${l}</button>`).join('')}</div></div>
@@ -717,8 +717,8 @@ async function renderSettings(r) {
     <div class="settings"><nav class="subnav" id="subnav">
       <a href="#sec-targets" class="on">推送目标</a><a href="#sec-fetch">采集与频率</a><a href="#sec-backfill">补查策略</a><a href="#sec-rsshub">RSSHub</a><a href="#sec-alert">告警</a><a href="#sec-busy">繁忙暂停</a><a href="#sec-data">数据管理</a><a href="#sec-system">系统</a></nav>
     <div id="set-form">
-      ${sec('targets', icon('key') + 'Server酱³ 推送目标', 'SendKey 在本机加密保存（' + esc(S.boot.platform.startsWith('windows') ? 'Windows DPAPI，仅当前用户可解密' : 'AES-GCM 本地密钥') + '），界面与日志中始终遮蔽。可添加多个目标，任务中按需选择。', `<div id="targets"></div><button class="btn" id="add-target">${icon('plus')}添加推送目标</button>
-        <div class="muted small" style="margin-top:10px">获取 SendKey：<a href="https://sc3.ft07.com/" target="_blank" rel="noopener noreferrer">sc3.ft07.com</a> · Server酱³ 与 Turbo 版的 Key 不通用。</div>`)}
+      ${sec('targets', icon('key') + 'Server酱推送目标', 'SendKey 在本机加密保存（' + esc(S.boot.platform.startsWith('windows') ? 'Windows DPAPI，仅当前用户可解密' : 'AES-GCM 本地密钥') + '），界面与日志中始终遮蔽。可添加多个目标，任务中按需选择。', `<div id="targets"></div><button class="btn" id="add-target">${icon('plus')}添加推送目标</button>
+        <div class="muted small" style="margin-top:10px">获取 SendKey：<a href="https://max.ft07.com/" target="_blank" rel="noopener noreferrer">max.ft07.com</a>（Server酱 Max，scx- 开头）。仍支持 Server酱³（sctp 开头），但它将于 2027 年第一季度停运，建议迁移到 Max；Turbo 版的 Key 不通用。</div>`)}
       ${sec('fetch', icon('radar') + '采集与频率', '每个任务的检索间隔在任务中单独设置；这里控制全局请求预算与并发。', `<div class="grid2">
         ${num('yahoo_per_min', 'Yahoo 请求预算', '超过预算的请求会排队等待，不会静默改变任务设定', 1, 600, '次 / 分钟')}
         ${num('concurrency', '全局并发', '同时进行的检索数。检索主要是等待网络，CPU 占用很低；任务多时可适当调高', 1, 16, '个')}
@@ -805,10 +805,16 @@ async function saveSettings() {
   try { S.boot.settings = await api('PUT', '/api/settings', s); toast('设置已保存'); $('#save-bar') && $('#save-bar').remove(); }
   catch (e) { toast(e.message, 'bad', 5000); }
 }
+// The masked key keeps its prefix, which tells the service apart.
+function svcTag(hint) {
+  if ((hint || '').startsWith('scx-')) return '<span class="tag">Max</span>';
+  if ((hint || '').startsWith('sctp')) return '<span class="tag warn" title="Server酱³ 将于 2027 年第一季度停运，建议换成 Server酱 Max 的 scx- Key">Server酱³ · 即将停运</span>';
+  return '';
+}
 function paintTargets() {
   const el = $('#targets'); if (!el) return;
   const ts = S.boot.targets || [];
-  el.innerHTML = ts.length ? ts.map((t) => `<div class="target"><div class="ti">${icon('send')}</div><div class="tm"><b>${esc(t.name)} ${t.enabled ? '' : '<span class="tag">已停用</span>'} ${t.is_alert ? '<span class="tag warn">接收告警</span>' : ''}</b>
+  el.innerHTML = ts.length ? ts.map((t) => `<div class="target"><div class="ti">${icon('send')}</div><div class="tm"><b>${esc(t.name)} ${svcTag(t.key_hint)} ${t.enabled ? '' : '<span class="tag">已停用</span>'} ${t.is_alert ? '<span class="tag warn">接收告警</span>' : ''}</b>
       <small class="mono">${esc(t.key_hint || '—')}</small> <small>${t.last_ok ? ' · 最近成功 ' + esc(rel(t.last_ok)) : ''}${t.last_err ? ' · <span style="color:var(--bad)">' + esc(t.last_err) + '</span>' : ''}</small></div>
       <button class="btn sm" data-tg="test" data-id="${t.id}">${icon('send')}测试推送</button><button class="icon-btn" data-tg="edit" data-id="${t.id}" title="编辑">${icon('edit')}</button><button class="icon-btn" data-tg="del" data-id="${t.id}" title="删除">${icon('trash')}</button></div>`).join('')
     : `<div class="callout warn">${icon('alert')}<span>尚未配置推送目标。任务仍会监控并保存消息，但无法推送到手机。</span></div>`;
@@ -821,18 +827,18 @@ function paintTargets() {
       await api('DELETE', '/api/targets/' + t.id); S.boot = await api('GET', '/api/bootstrap'); paintTargets(); toast('已删除'); return;
     }
     b.classList.add('loading');
-    try { await api('POST', `/api/targets/${t.id}/test`); toast('测试推送已被 Server酱³ 接收，请查看手机', 'ok', 5000); }
+    try { await api('POST', `/api/targets/${t.id}/test`); toast('测试推送已被 Server酱接收，请查看手机', 'ok', 5000); }
     catch (err) { toast('测试失败：' + err.message, 'bad', 7000); }
     b.classList.remove('loading'); S.boot = await api('GET', '/api/bootstrap'); paintTargets();
   };
 }
 function targetDialog(t) {
   const editing = !!t;
-  const box = openModal(`<div class="m-head"><h2>${editing ? '编辑推送目标' : '添加 Server酱³ 推送目标'}</h2><button class="icon-btn" data-close>${icon('x')}</button></div>
+  const box = openModal(`<div class="m-head"><h2>${editing ? '编辑推送目标' : '添加 Server酱推送目标'}</h2><button class="icon-btn" data-close>${icon('x')}</button></div>
     <div class="m-body">
       <div class="field" data-f="name"><label>名称</label><input class="input" name="name" value="${esc(t ? t.name : '我的手机')}" autofocus><span class="err"></span></div>
-      <div class="field" data-f="sendkey"><label>SendKey ${editing ? '<span class="opt">留空则保持不变（当前 ' + esc(t.key_hint) + '）</span>' : ''}</label><input class="input mono" name="sendkey" placeholder="sctp12345t…" autocomplete="off" spellcheck="false"><span class="hint">格式为 sctp&lt;数字&gt;t…，程序会从中提取 UID 并调用官方接口 https://&lt;uid&gt;.push.ft07.com/send/&lt;key&gt;.send</span><span class="err"></span></div>
-      <details class="adv"><summary>高级：自定义 API 基础地址</summary><div class="adv-body"><div class="field" data-f="api_url"><input class="input mono" name="api_url" value="${esc(t ? t.api_url : '')}" placeholder="https://12345.push.ft07.com"><span class="hint">一般无需填写。只接受官方域名 *.ft07.com，且不要包含 Key。</span><span class="err"></span></div></div></details>
+      <div class="field" data-f="sendkey"><label>SendKey ${editing ? '<span class="opt">留空则保持不变（当前 ' + esc(t.key_hint) + '）</span>' : ''}</label><input class="input mono" name="sendkey" placeholder="scx-12345-…" autocomplete="off" spellcheck="false"><span class="hint">Server酱 Max 的 Key 形如 scx-&lt;数字&gt;-…（区分大小写），程序调用官方接口 https://&lt;uid&gt;.max.ft07.com/v1/send；也兼容 Server酱³ 的 sctp&lt;数字&gt;t… Key。</span><span class="err"></span></div>
+      <details class="adv"><summary>高级：自定义 API 基础地址</summary><div class="adv-body"><div class="field" data-f="api_url"><input class="input mono" name="api_url" value="${esc(t ? t.api_url : '')}" placeholder="https://12345.max.ft07.com"><span class="hint">一般无需填写。只接受官方域名 *.ft07.com，且不要包含 Key。</span><span class="err"></span></div></div></details>
       <div class="field"><label class="switch"><input type="checkbox" name="enabled" ${!t || t.enabled ? 'checked' : ''}><span class="track"></span><span>启用</span></label></div>
       <div class="field"><label class="switch"><input type="checkbox" name="is_alert" ${t && t.is_alert ? 'checked' : (!t && !(S.boot.targets || []).length ? 'checked' : '')}><span class="track"></span><span>接收服务告警（任务连续失败、推送积压等）</span></label></div>
     </div>
@@ -1283,14 +1289,14 @@ function step2(W) {
 function step3(W) {
   const t = W.t;
   const ts = S.boot.targets || [];
-  return `<h4>推送通知</h4><p class="lead">命中后通过 Server酱³ 推送到手机。同一帖子被多个任务命中时，同一目标只推送一次并合并标签。</p>
+  return `<h4>推送通知</h4><p class="lead">命中后通过 Server酱推送到手机。同一帖子被多个任务命中时，同一目标只推送一次并合并标签。</p>
     <div class="field"><label class="switch"><input type="checkbox" data-bind="notify_enabled" ${t.notify_enabled ? 'checked' : ''}><span class="track"></span><span><b>开启推送</b></span></label>
       <span class="hint" style="padding-left:48px">关闭后仍会监控并保存命中的消息，可在“消息”页查看。</span></div>
-    ${!t.notify_enabled && !ts.length ? `<div class="callout info">${icon('info')}<span>想在手机上收到通知？<a href="#" id="wz-add-target">添加 Server酱³ SendKey</a> 后开启推送（只需一次）。</span></div>` : ''}
+    ${!t.notify_enabled && !ts.length ? `<div class="callout info">${icon('info')}<span>想在手机上收到通知？<a href="#" id="wz-add-target">添加 Server酱 SendKey</a> 后开启推送（只需一次）。</span></div>` : ''}
     ${t.notify_enabled ? `
       <div class="field ${inv('targets')}"><label>${icon('send')}推送目标</label>
         ${ts.length ? `<div class="row">${ts.map((x) => `<label class="check"><input type="checkbox" data-target="${x.id}" ${t.targets.includes(x.id) ? 'checked' : ''}>${esc(x.name)} <span class="muted small mono">${esc(x.key_hint)}</span></label>`).join('')}</div>`
-          : `<div class="callout warn">${icon('alert')}<span>还没有推送目标。<a href="#" id="wz-add-target">现在添加 Server酱³ SendKey</a>，或先关闭推送。</span></div>`}${errHTML('targets')}</div>
+          : `<div class="callout warn">${icon('alert')}<span>还没有推送目标。<a href="#" id="wz-add-target">现在添加 Server酱 SendKey</a>，或先关闭推送。</span></div>`}${errHTML('targets')}</div>
       <div class="field"><label>推送方式</label><div class="seg" data-seg="push_mode"><button type="button" data-v="instant" class="${t.push_mode === 'instant' ? 'on' : ''}">每条即时推送</button><button type="button" data-v="digest" class="${t.push_mode === 'digest' ? 'on' : ''}">合并为摘要</button></div>
         <span class="hint">${t.push_mode === 'instant' ? '每条命中单独推送；单轮超过上限的部分自动合并为一条摘要，避免刷屏。' : '同一轮命中的多条消息合并为一条推送（每条摘要最多 10 条）。适合热门关键词。'}</span></div>
       <div class="grid2">
@@ -1378,9 +1384,9 @@ function inlineTargetAdd() {
   // Stacked dialog on top of the wizard so the draft is kept.
   const wrap = document.createElement('div');
   wrap.className = 'modal-wrap'; wrap.style.zIndex = 70;
-  wrap.innerHTML = `<div class="modal-mask"></div><section class="modal mid"><div class="m-head"><h2>添加 Server酱³ 推送目标</h2></div><div class="m-body">
+  wrap.innerHTML = `<div class="modal-mask"></div><section class="modal mid"><div class="m-head"><h2>添加 Server酱推送目标</h2></div><div class="m-body">
     <div class="field"><label>名称</label><input class="input" name="name" value="我的手机"></div>
-    <div class="field" data-f="sendkey"><label>SendKey</label><input class="input mono" name="sendkey" placeholder="sctp12345t…" autocomplete="off" spellcheck="false"><span class="hint">在 sc3.ft07.com 获取；本机加密保存。</span><span class="err"></span></div></div>
+    <div class="field" data-f="sendkey"><label>SendKey</label><input class="input mono" name="sendkey" placeholder="scx-12345-…" autocomplete="off" spellcheck="false"><span class="hint">在 max.ft07.com 获取（Server酱 Max）；也兼容 Server酱³ 的 sctp Key。本机加密保存。</span><span class="err"></span></div></div>
     <div class="m-foot"><button class="btn" data-a="no">取消</button><button class="btn primary" data-a="yes">添加</button></div></section>`;
   document.body.appendChild(wrap);
   $('[name="sendkey"]', wrap).focus();

@@ -793,7 +793,7 @@ func (s *Server) saveTarget(w http.ResponseWriter, r *http.Request) (any, error)
 	key := strings.TrimSpace(in.SendKey)
 	if strings.Contains(t.APIURL, ".send") {
 		// A full URL embeds the key; we never store keys in clear text.
-		return nil, &apiError{Status: 400, Msg: "API 地址请只填基础地址（如 https://123.push.ft07.com），SendKey 单独填写并加密保存", Field: "api_url"}
+		return nil, &apiError{Status: 400, Msg: "API 地址请只填基础地址（如 https://123.max.ft07.com），SendKey 单独填写并加密保存", Field: "api_url"}
 	}
 	if t.ID == 0 && key == "" {
 		return nil, &apiError{Status: 400, Msg: "请填写 SendKey", Field: "sendkey"}
@@ -809,7 +809,7 @@ func (s *Server) saveTarget(w http.ResponseWriter, r *http.Request) (any, error)
 		}
 		t.KeyHint = notify.Mask(key)
 	} else if t.APIURL != "" {
-		if _, err := notify.Endpoint("sctp0t", t.APIURL); err != nil {
+		if err := notify.ValidateAPIURL(t.APIURL); err != nil {
 			return nil, &apiError{Status: 400, Msg: err.Error(), Field: "api_url"}
 		}
 	}

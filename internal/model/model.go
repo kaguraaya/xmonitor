@@ -111,7 +111,7 @@ type Media struct {
 	Thumb string `json:"thumb,omitempty"`
 }
 
-// Target is a notification destination (a Server酱³ SendKey).
+// Target is a notification destination (a Server酱 Max or Server酱³ SendKey).
 type Target struct {
 	ID      int64      `json:"id"`
 	Name    string     `json:"name"`
